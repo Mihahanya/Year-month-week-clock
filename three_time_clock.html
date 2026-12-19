@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Три времени</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+    body {
+      display: grid;
+      place-items: center;
+      color: #222222;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .clock {
+      width: min(88vw, 88vh, 620px);
+      aspect-ratio: 1;
+    }
+    svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .ring { fill: none; stroke: #d5d5d5; stroke-width: 1; }
+    .tick { stroke: #a9a9a9; stroke-width: 1; }
+    .major-tick { stroke: #767676; stroke-width: 1.5; }
+    .month-label {
+      fill: #777777; font-size: 12px; letter-spacing: .3px;
+      text-anchor: middle; dominant-baseline: middle;
+    }
+    .week-label {
+      fill: #777777; font-size: 10px; text-anchor: middle;
+      dominant-baseline: middle;
+    }
+    .day-label {
+      fill: #777777; font-size: 10px; text-anchor: middle;
+      dominant-baseline: middle;
+    }
+    .hand {
+      transform-origin: 300px 300px;
+      transition: transform .35s linear;
+      stroke-linecap: round;
+    }
+    #year-hand { stroke: #4c4c4c; stroke-width: 2.5; }
+    #month-hand { stroke: #4c4c4c; stroke-width: 3; }
+    #week-hand { stroke: #4c4c4c; stroke-width: 2.5; }
+    .hub { fill: #242522; }
+    @media (max-width: 420px) {
+      .month-label { font-size: 11px; }
+      .week-label, .day-label { font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="clock" aria-label="Часы прогресса года, месяца и недели">
+    <svg viewBox="0 0 600 600" role="img" aria-labelledby="clock-title">
+      <title id="clock-title">Год, месяц и неделя</title>
+
+      <!-- Три концентрические шкалы -->
+      <circle class="ring" cx="300" cy="300" r="258"/>
+      <circle class="ring" cx="300" cy="300" r="198"/>
+      <circle class="ring" cx="300" cy="300" r="138"/>
+
+      <g id="month-scale"></g>
+      <g id="week-scale"></g>
+      <g id="day-scale"></g>
+
+      <!-- Стрелки укорочены: год, месяц, неделя -->
+      <line id="year-hand" class="hand" x1="300" y1="300" x2="300" y2="60"/>
+      <line id="month-hand" class="hand" x1="300" y1="300" x2="300" y2="125"/>
+      <line id="week-hand" class="hand" x1="300" y1="300" x2="300" y2="190"/>
+      <circle class="hub" cx="300" cy="300" r="5"/>
+    </svg>
+  </main>
+
+  <script>
+    const NS = 'http://www.w3.org/2000/svg';
+    const center = 300;
+
+    function addMark(group, angle, innerR, outerR, className) {
+      const rad = angle * Math.PI / 180;
+      const line = document.createElementNS(NS, 'line');
+      line.setAttribute('x1', center + Math.sin(rad) * innerR);
+      line.setAttribute('y1', center - Math.cos(rad) * innerR);
+      line.setAttribute('x2', center + Math.sin(rad) * outerR);
+      line.setAttribute('y2', center - Math.cos(rad) * outerR);
+      line.setAttribute('class', className);
+      group.appendChild(line);
+    }
+
+    function addLabel(group, angle, radius, value, className) {
+      const rad = angle * Math.PI / 180;
+      const text = document.createElementNS(NS, 'text');
+      text.setAttribute('x', center + Math.sin(rad) * radius);
+      text.setAttribute('y', center - Math.cos(rad) * radius);
+      text.setAttribute('class', className);
+      text.textContent = value;
+      group.appendChild(text);
+    }
+
+    // Годовая шкала: 12 месяцев.
+    const months = ['ЯНВ', 'ФЕВ', 'МАР', 'АПР', 'МАЙ', 'ИЮН',
+                    'ИЮЛ', 'АВГ', 'СЕН', 'ОКТ', 'НОЯ', 'ДЕК'];
+    const monthScale = document.getElementById('month-scale');
+    months.forEach((month, i) => {
+      const angle = i * 30;
+      addMark(monthScale, angle, 247, 258, 'major-tick');
+      addLabel(monthScale, angle + 15, 278, month, 'month-label');
+    });
+
+    // Месячная шкала: четыре условные недели месяца.
+    const weekScale = document.getElementById('week-scale');
+    for (let i = 0; i < 4; i++) {
+      const angle = i * 90;
+      addMark(weekScale, angle, 187, 198, 'major-tick');
+      addLabel(weekScale, angle + 45, 216, String(i + 1), 'week-label');
+    }
+
+    // Недельная шкала: дни недели, начиная с понедельника.
+    const days = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
+    const dayScale = document.getElementById('day-scale');
+    days.forEach((day, i) => {
+      const angle = i * (360 / 7);
+      addMark(dayScale, angle, 127, 138, 'major-tick');
+      addLabel(dayScale, angle + (360 / 14), 157, day, 'day-label');
+    });
+
+    const yearHand = document.getElementById('year-hand');
+    const monthHand = document.getElementById('month-hand');
+    const weekHand = document.getElementById('week-hand');
+
+    function civilTimestamp(date) {
+      return Date.UTC(
+        date.getFullYear(),
+        date.getMonth(),
+        date.getDate(),
+        date.getHours(),
+        date.getMinutes(),
+        date.getSeconds(),
+        date.getMilliseconds()
+      );
+    }
+
+    function calendarProgress(now, periodStart, periodEnd) {
+      return (civilTimestamp(now) - civilTimestamp(periodStart))
+        / (civilTimestamp(periodEnd) - civilTimestamp(periodStart));
+    }
+
+    function updateClock() {
+      const now = new Date();
+
+      // Неделя: понедельник 00:00 — следующий понедельник.
+      const monday = new Date(now);
+      const dayFromMonday = (now.getDay() + 6) % 7;
+      monday.setHours(0, 0, 0, 0);
+      monday.setDate(now.getDate() - dayFromMonday);
+      const nextMonday = new Date(monday);
+      nextMonday.setDate(monday.getDate() + 7);
+      const weekProgress = calendarProgress(now, monday, nextMonday);
+
+      // Месяц: первое число — первое число следующего месяца.
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+      const monthProgress = calendarProgress(now, monthStart, nextMonth);
+
+      // Год: 1 января — 1 января следующего года.
+      const yearStart = new Date(now.getFullYear(), 0, 1);
+      const nextYear = new Date(now.getFullYear() + 1, 0, 1);
+      const yearProgress = calendarProgress(now, yearStart, nextYear);
+
+      weekHand.style.transform = `rotate(${weekProgress * 360}deg)`;
+      monthHand.style.transform = `rotate(${monthProgress * 360}deg)`;
+      yearHand.style.transform = `rotate(${yearProgress * 360}deg)`;
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>
